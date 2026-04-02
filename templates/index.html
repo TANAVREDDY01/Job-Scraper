@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TalentScout — AI Candidate Sourcing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css" />
+</head>
+<body>
+
+  <!-- ── Navigation ────────────────────────────────────────────── -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">TalentScout</span>
+      <span class="brand-badge">AI</span>
+    </div>
+    <div class="nav-actions">
+      <div class="session-info" id="sessionInfo" style="display:none">
+        <span class="session-dot"></span>
+        <span id="sessionLabel">Session Active</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Hero / Upload Section ─────────────────────────────────── -->
+  <section class="hero" id="heroSection">
+    <div class="hero-bg">
+      <div class="grid-lines"></div>
+      <div class="glow glow-1"></div>
+      <div class="glow glow-2"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-tag">Powered by NLP + AI Matching</div>
+      <h1 class="hero-title">Source Top Talent<br><em>from Any JD</em></h1>
+      <p class="hero-sub">Upload your Job Description. We parse, match, and surface the best candidates — instantly.</p>
+
+      <!-- Upload Area -->
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.txt" hidden />
+        <div class="upload-inner" id="uploadInner">
+          <div class="upload-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="upload-text">
+            <strong>Drop your JD here</strong>
+            <span>PDF, DOCX, or TXT • Max 10MB</span>
+          </div>
+          <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Browse File</button>
+        </div>
+        <div class="upload-preview" id="uploadPreview" style="display:none">
+          <div class="file-info">
+            <div class="file-icon">📄</div>
+            <div class="file-details">
+              <span id="fileName" class="file-name"></span>
+              <span id="fileSize" class="file-size"></span>
+            </div>
+            <button class="btn-remove" onclick="clearFile()">✕</button>
+          </div>
+          <button class="btn-analyze" id="analyzeBtn" onclick="analyzeJD()">
+            <span class="btn-text">Analyze & Find Candidates</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Analysis Loading ───────────────────────────────────────── -->
+  <div class="overlay" id="analysisOverlay" style="display:none">
+    <div class="loading-card">
+      <div class="pulse-ring"></div>
+      <div class="loading-icon">⬡</div>
+      <h3 id="loadingTitle">Parsing Job Description...</h3>
+      <p id="loadingMsg">Extracting skills, experience, and requirements</p>
+      <div class="loading-steps">
+        <div class="step active" id="step1">📄 Reading JD</div>
+        <div class="step" id="step2">🔍 Extracting Skills</div>
+        <div class="step" id="step3">🎯 Matching Candidates</div>
+        <div class="step" id="step4">✓ Building Results</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Dashboard ─────────────────────────────────────────────── -->
+  <section class="dashboard" id="dashboard" style="display:none">
+
+    <!-- JD Analysis Panel -->
+    <div class="panel-row">
+      <div class="jd-panel" id="jdPanel">
+        <div class="panel-header">
+          <h2 class="panel-title">JD Analysis</h2>
+          <button class="btn-new" onclick="startNew()">+ New Search</button>
+        </div>
+        <div class="jd-meta" id="jdMeta"></div>
+        <div class="jd-skills" id="jdSkills"></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" id="statTotal">
+          <div class="stat-num" id="totalCount">0</div>
+          <div class="stat-label">Candidates Found</div>
+        </div>
+        <div class="stat-card accent">
+          <div class="stat-num" id="avgScore">—</div>
+          <div class="stat-label">Avg Match Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="topScore">—</div>
+          <div class="stat-label">Top Match</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="pageCount">0</div>
+          <div class="stat-label">Batches Loaded</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          <input type="text" id="filterInput" placeholder="Filter by name, skill, company..." oninput="filterTable()" />
+        </div>
+        <select id="scoreFilter" onchange="filterTable()" class="filter-select">
+          <option value="">All Scores</option>
+          <option value="80">80%+ Match</option>
+          <option value="60">60%+ Match</option>
+          <option value="40">40%+ Match</option>
+        </select>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn-export" onclick="exportData('xlsx')">
+          <span>⬇</span> Excel
+        </button>
+        <button class="btn-export csv" onclick="exportData('csv')">
+          <span>⬇</span> CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Candidates Table -->
+    <div class="table-wrapper">
+      <table class="candidates-table" id="candidatesTable">
+        <thead>
+          <tr>
+            <th class="th-num">#</th>
+            <th onclick="sortTable('full_name')">Name <span class="sort-icon">↕</span></th>
+            <th onclick="sortTable('match_score')">Match <span class="sort-icon">↕</span></th>
+            <th>Headline</th>
+            <th onclick="sortTable('experience_years')">Exp <span class="sort-icon">↕</span></th>
+            <th>Company</th>
+            <th>Skills</th>
+            <th>Location</th>
+            <th>Contact</th>
+            <th>Education</th>
+            <th>Profile</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+        </tbody>
+      </table>
+      <div class="table-empty" id="tableEmpty" style="display:none">
+        <div>🔍</div>
+        <p>No candidates match your filter</p>
+      </div>
+    </div>
+
+    <!-- Load More -->
+    <div class="load-more-bar">
+      <div class="load-more-info" id="loadMoreInfo">Showing <strong id="visibleCount">0</strong> candidates</div>
+      <button class="btn-load-more" id="loadMoreBtn" onclick="loadMore()">
+        <span class="load-more-text">Load 500 More Candidates</span>
+        <span class="load-more-spin" style="display:none">⟳</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ── Candidate Detail Modal ─────────────────────────────────── -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div class="modal-header">
+        <div class="modal-avatar" id="modalAvatar"></div>
+        <div>
+          <h3 id="modalName"></h3>
+          <p id="modalHeadline"></p>
+        </div>
+        <div class="modal-score" id="modalScore"></div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- ── Toast Notification ────────────────────────────────────── -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>
